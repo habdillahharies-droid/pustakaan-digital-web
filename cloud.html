@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pustaka Cloud – Pustaka Hariena</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="cloud.css"></head>
 <body>
-<header><div class="brand"><span class="logo">P</span> Pustaka Cloud</div><div class="right"><a class="btn sm" href="index.html">← Beranda</a><button class="icon" onclick="dark()" title="Mode gelap">🌓</button></div></header>
+<header><div class="brand"><span class="logo">P</span> Pustaka Cloud</div><div class="right"><span id="me" class="mut"></span><button class="btn sm ghost" onclick="rename()">Ubah nama</button><a class="btn sm" href="index.html">← Beranda</a><button class="icon" onclick="dark()" title="Mode gelap">🌓</button></div></header>
 <main>
 <div class="two">
 <form id="fcatnew" class="card"><h3>1. Buat katalog baru</h3><input id="cname" placeholder="mis. Buku Semester 1" maxlength="80" required><button class="btn">Buat katalog</button></form>
@@ -17,6 +17,8 @@
 <span><button class="btn sm" onclick="pg(-1)">‹</button> <input id="pn" type="number" min="1" onchange="goto(+this.value)"> <span id="pt"></span> <button class="btn sm" onclick="pg(1)">Berikutnya ›</button></span>
 <span><button class="btn sm" onclick="zm(-.2)">−</button><button class="btn sm" onclick="zm(.2)">+</button><button class="btn sm" onclick="zm(0)">Pas</button><button class="btn sm" onclick="$('#reader').requestFullscreen()">⛶</button></span></div>
 <div class="rcanvas"><canvas id="cv"></canvas><p id="rm"></p></div></div>
+<div id="chatw"><div id="cbox" hidden><div class="ch">Chat dengan Operator</div><div id="msgs"></div><form onsubmit="sendMsg(event)"><input id="cin" placeholder="Tulis pesan…" maxlength="1000" autocomplete="off"><button class="btn sm">Kirim</button></form></div>
+<button class="fab" onclick="toggleChat()">💬<b id="cbadge" hidden></b></button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script><script src="cloud.js"></script></body></html>

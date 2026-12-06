@@ -2,7 +2,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/p
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const pub=(bucket,p)=>sb.storage.from(bucket).getPublicUrl(p).data.publicUrl;
-let cats=[],books=[];
+let cats=[],books=[],uid=null,uname='';
 try{document.documentElement.dataset.theme=JSON.parse(localStorage.ph_dark||'""')}catch(e){}
 function dark(){const d=document.documentElement.dataset.theme==='dark'?'':'dark';document.documentElement.dataset.theme=d;localStorage.ph_dark=JSON.stringify(d)}
 const status=(m,e)=>{$('#stat').innerHTML=`<span class="${e?'err':''}">${esc(m)}</span>`};
@@ -19,7 +19,7 @@ function render(){
   const q=$('#s').value.toLowerCase(),name=id=>cats.find(c=>c.id===id)?.name||'';
   const a=books.filter(b=>(!f||b.catalog_id===f)&&(!q||(b.title+' '+b.author).toLowerCase().includes(q)));
   $('#list').innerHTML=a.map(b=>`<div class="bk"><img loading="lazy" src="${pub('covers',b.cover_path)}" alt="Sampul ${esc(b.title)}"><div><b>${esc(b.title)}</b><small>${esc(b.author)}${b.pages?' · '+b.pages+' hal.':''}</small><br><span class="tag">${esc(name(b.catalog_id))}</span></div>
-  <div class="acts"><button class="btn sm" onclick="openR('${b.id}')">Baca</button><button class="btn sm ghost" onclick="dl('${b.id}')">Unduh</button><button class="btn sm red" onclick="del('${b.id}')">✕</button></div></div>`).join('')||'<p>Belum ada buku. Buat katalog lalu unggah PDF pertama Anda.</p>'}
+  <div class="acts"><button class="btn sm" onclick="openR('${b.id}')">Baca</button><button class="btn sm ghost" onclick="dl('${b.id}')">Unduh</button>${b.owner_id===uid?`<button class="btn sm red" onclick="del('${b.id}')">✕</button>`:''}</div></div>`).join('')||'<p>Belum ada buku. Buat katalog lalu unggah PDF pertama Anda.</p>'}
 $('#fcat').onchange=$('#s').oninput=render;
 
 $('#fcatnew').onsubmit=async e=>{e.preventDefault();const name=$('#cname').value.trim();if(!name)return;
@@ -55,7 +55,7 @@ $('#fup').onsubmit=async e=>{e.preventDefault();
   $('#ubtn').disabled=false};
 
 async function dl(id){const b=books.find(x=>x.id===id),{data,error}=await sb.storage.from('books').download(b.file_path);
-  if(error)return alert(error.message);const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=b.file_name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+  if(error)return alert(error.message);const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=b.file_name;document.body.append(a);a.click();a.remove();logAct('unduh_buku',b);setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 async function del(id){const b=books.find(x=>x.id===id);if(!confirm(`Hapus "${b.title}" beserta file di cloud?`))return;
   const r=await sb.from('books').delete().eq('id',id);if(r.error)return alert(r.error.message);
   await sb.storage.from('books').remove([b.file_path]);await sb.storage.from('covers').remove([b.cover_path]);load()}
@@ -63,7 +63,7 @@ async function del(id){const b=books.find(x=>x.id===id);if(!confirm(`Hapus "${b.
 /* ===== Pembaca PDF (tajam: dirender sesuai devicePixelRatio) ===== */
 let pdf=null,pn=1,sc=0,cur=null,tok=0;
 async function openR(id){cur=books.find(x=>x.id===id);$('#reader').hidden=false;$('#rt').textContent=cur.title;$('#rm').textContent='Memuat…';sc=0;
-  try{pdf=await pdfjsLib.getDocument({url:pub('books',cur.file_path)}).promise;pn=Math.min(+localStorage['pc_'+id]||1,pdf.numPages);$('#rm').textContent='';$('#pn').max=pdf.numPages;draw()}
+  try{pdf=await pdfjsLib.getDocument({url:pub('books',cur.file_path)}).promise;pn=Math.min(+localStorage['pc_'+id]||1,pdf.numPages);$('#rm').textContent='';$('#pn').max=pdf.numPages;draw();logAct('baca_buku',cur)}
   catch(e){$('#rm').textContent='Gagal memuat PDF: '+e.message}}
 async function draw(){const t=++tok,p=await pdf.getPage(pn),b=p.getViewport({scale:1});
   if(!sc)sc=Math.min(($('.rcanvas').clientWidth-24)/b.width,2.5);
@@ -77,4 +77,28 @@ const pg=d=>goto(pn+d),goto=n=>{if(pdf&&n>=1&&n<=pdf.numPages){pn=n;draw()}};
 function zm(d){if(!pdf)return;sc=d?Math.max(.4,Math.min(4,sc+d)):0;draw()}
 function closeR(){$('#reader').hidden=true;pdf=null;if(document.fullscreenElement)document.exitFullscreen()}
 addEventListener('keydown',e=>{if($('#reader').hidden||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')pg(1);if(e.key==='ArrowLeft')pg(-1);if(e.key==='Escape')closeR()});
-load();
+
+/* ===== Identitas anonim, log aktivitas, chat ke operator ===== */
+const logAct=(action,b)=>sb.from('activity_log').insert({actor_id:uid,actor_name:uname,action,target:b.title,detail:cats.find(c=>c.id===b.catalog_id)?.name||''});
+async function init(){
+  let {data:{session}}=await sb.auth.getSession();
+  if(!session){const r=await sb.auth.signInAnonymously();if(r.error){$('#list').innerHTML='<p class="err">Aktifkan "Anonymous sign-ins" di Supabase (Authentication > Providers).</p>';return}session=r.data.session}
+  uid=session.user.id;uname=localStorage.pc_name||'';
+  if(!uname)await rename(true);else await saveProfile();
+  await load();initChat();
+  sb.channel('pub').on('postgres_changes',{event:'*',schema:'public',table:'books'},load).on('postgres_changes',{event:'*',schema:'public',table:'catalogs'},load).subscribe()}
+async function saveProfile(){$('#me').textContent='Halo, '+uname;await sb.from('profiles').upsert({id:uid,name:uname,last_seen:new Date().toISOString()})}
+async function rename(first){const n=(prompt('Nama Anda? (terlihat oleh operator)',uname||'')||uname||'Pengguna').trim().slice(0,40)||'Pengguna';uname=n;localStorage.pc_name=n;await saveProfile()}
+let cm=[],unread=0;
+async function initChat(){
+  const {data}=await sb.from('messages').select('*').eq('user_id',uid).order('created_at');cm=data||[];drawChat();
+  sb.channel('m-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'user_id=eq.'+uid},p=>{
+    if(!cm.some(m=>m.id===p.new.id))cm.push(p.new);if(p.new.from_operator&&$('#cbox').hidden){unread++;badge()}drawChat()}).subscribe();
+  const pr=sb.channel('online',{config:{presence:{key:uid}}});pr.subscribe(s=>{if(s==='SUBSCRIBED')pr.track({name:uname})})}
+const badge=()=>{$('#cbadge').textContent=unread||'';$('#cbadge').hidden=!unread};
+function drawChat(){const m=$('#msgs');m.innerHTML=cm.map(x=>`<div class="m ${x.from_operator?'op':'me'}">${esc(x.body)}<small>${x.from_operator?'Operator · ':''}${new Date(x.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')||'<small>Tulis pesan untuk operator…</small>';m.scrollTop=1e9}
+function toggleChat(){const b=$('#cbox');b.hidden=!b.hidden;if(!b.hidden){unread=0;badge();drawChat()}}
+async function sendMsg(e){e.preventDefault();const body=$('#cin').value.trim();if(!body)return;$('#cin').value='';
+  const {data,error}=await sb.from('messages').insert({user_id:uid,from_operator:false,body}).select().single();
+  if(error)return alert(error.message);if(!cm.some(m=>m.id===data.id)){cm.push(data);drawChat()}}
+init();

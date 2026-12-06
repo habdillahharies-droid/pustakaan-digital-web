@@ -5,3 +5,11 @@ SETUP SUPABASE (fitur Cloud)
 4. Deploy ke Vercel seperti biasa (situs statis). Buka /cloud.html.
 KEAMANAN: policy bawaan membuka tulis untuk semua pemegang anon key (tanpa login). Aktifkan Supabase Auth
 dan ubah policy insert/delete menjadi (auth.role()='authenticated') sebelum dipakai publik.
+
+OPERATOR (operator.html)
+1. Supabase > Authentication > Providers: aktifkan "Anonymous sign-ins" (identitas pengguna biasa).
+2. Jalankan supabase-operator.sql SETELAH supabase-schema.sql.
+3. Authentication > Users > Add user (email + sandi) untuk operator, salin UUID-nya, lalu jalankan:
+   insert into public.operators(user_id) values ('UUID_OPERATOR');
+4. Buka /operator.html dan masuk. Gunakan browser/profil berbeda dari pengguna biasa untuk pengujian.
+Operator melihat: aktivitas realtime, isi tiap katalog, chat dua arah. Operator TIDAK punya hak hapus katalog/buku (tidak ada policy DELETE untuk operator).

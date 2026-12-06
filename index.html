@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pustaka Hariena – Perpustakaan Digital</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<section id="landing"><div class="hero"><div class="logo big">P</div><h1>Pustaka Hariena</h1>
+<section id="landing"><button class="btn sm lb langb" onclick="toggleLang()"></button><div class="hero"><div class="logo big">P</div><h1>Pustaka Hariena</h1>
 <p>Ribuan halaman, satu rak digital. Baca kapan saja dari HP maupun laptop.</p>
 <button class="btn lg" onclick="start()">Masuk</button></div></section>
 
@@ -10,6 +10,7 @@
 <header><div class="brand"><span class="logo">P</span> Pustaka Hariena</div>
 <nav id="nav"></nav>
 <div class="right"><input id="q" placeholder="Cari judul, penulis, kata kunci…" oninput="go('home','katalog')">
+<button class="btn sm lb" onclick="toggleLang()" title="Bahasa / Language"></button>
 <button class="icon" onclick="toggleNotif()" title="Notifikasi">🔔<b id="nc"></b></button>
 <button class="icon" onclick="toggleDark()" title="Mode gelap">🌓</button>
 <button class="btn sm" onclick="$('#app').hidden=true;$('#landing').hidden=false">Beranda</button></div></header>

@@ -14,22 +14,32 @@ const bk=id=>DB.books.find(b=>b.id==id),avg=b=>b.rev.length?b.rev.reduce((a,r)=>
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const modal=h=>{$('#mbox').innerHTML=h;$('#modal').hidden=false},closeM=()=>$('#modal').hidden=true;
 $('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
-function start(){$('#landing').hidden=true;$('#app').hidden=false;go('admin')}
+function start(){$('#landing').hidden=true;$('#app').hidden=false;go('home')}
 function toggleDark(){const d=document.documentElement.dataset.theme==='dark'?'':'dark';document.documentElement.dataset.theme=d;S('dark',d)}
 function toggleNotif(){const p=$('#notif');p.hidden=!p.hidden;p.innerHTML='<b>Notifikasi</b>'+DB.notif.slice().reverse().map(n=>`<div class="rv">${esc(n)}</div>`).join('');$('#nc').textContent=''}
-function go(r){route=r;const t=[['katalog','Katalog'],['favorit','Favorit'],['riwayat','Riwayat'],['koleksi','Koleksi Saya'],['profil','Profil']];t.unshift(['admin','Dashboard Admin']);
+function go(r,to){route=r;const t=[['home','Home'],['katalog','Katalog Buku'],['tentang','Tentang Kami'],['rekom','Rekomendasi'],['favorit','Favorit'],['riwayat','Riwayat'],['koleksi','Koleksi Saya'],['profil','Profil'],['admin','Dashboard Admin']];
+const pg=['home','katalog','tentang'].includes(r)?'home':r;to=to||(r==='katalog'||r==='tentang'?r:'');
 $('#nav').innerHTML=t.map(x=>`<a class="${x[0]===r?'on':''}" onclick="go('${x[0]}')">${x[1]}</a>`).join('');const v=$('#view');
-({katalog,favorit:()=>list('Buku Favorit',user().fav),riwayat,koleksi:()=>list('Koleksi Pribadi',user().col),profil,admin}[r])(v)}
+({home,rekom,favorit:()=>list('Buku Favorit',user().fav),riwayat,koleksi:()=>list('Koleksi Pribadi',user().col),profil,admin}[pg])(v);
+if(to)setTimeout(()=>sc2(to),30);else window.scrollTo(0,0)}
 const card=b=>`<div class="bk" onclick="detail(${b.id})"><img src="${b.cover}" alt=""><div><b>${esc(b.title)}</b><small>${esc(b.author)} · ${b.year}<br>${esc(b.cat)} ${avg(b)?'· ⭐'+avg(b).toFixed(1):''}</small></div></div>`;
 const row=(t,a)=>a.length?`<h2>${t}</h2><div class="grid">${a.map(card).join('')}</div>`:'';
-function katalog(v){const q=$('#q').value.toLowerCase(),c=window.fc||'',s=window.so||'baru';
+function katalogGrid(){const q=$('#q').value.toLowerCase(),c=window.fc||'',s=window.so||'baru';
 let a=DB.books.filter(b=>(!c||b.cat===c)&&(!q||[b.title,b.author,b.cat,b.syn].join(' ').toLowerCase().includes(q)));
 a.sort((x,y)=>s==='pop'?y.views-x.views:s==='rate'?avg(y)-avg(x):y.id-x.id);
-let h=`<div class="bar"><select onchange="fc=this.value;go('katalog')"><option value="">Semua kategori</option>${DB.cats.map(x=>`<option ${x===c?'selected':''}>${x}</option>`).join('')}</select>
-<select onchange="so=this.value;go('katalog')"><option value="baru">Terbaru</option><option value="pop" ${s==='pop'?'selected':''}>Terpopuler</option><option value="rate" ${s==='rate'?'selected':''}>Rating tertinggi</option></select></div>`;
-if(!q&&!c){const u=user(),fcat=[...new Set(u.fav.concat(u.hist.map(h=>h.id)).map(i=>bk(i)?.cat))],like=DB.books.filter(b=>fcat.includes(b.cat)&&!u.fav.includes(b.id)).slice(0,6);
-h+=row('Buku Terbaru',DB.books.slice().sort((x,y)=>y.id-x.id).slice(0,6))+row('Populer',DB.books.slice().sort((x,y)=>y.views-x.views).slice(0,6))+row('Rating Tertinggi',DB.books.filter(b=>b.rev.length).sort((x,y)=>avg(y)-avg(x)).slice(0,6))+row('Mungkin Kamu Suka',like)}
-v.innerHTML=h+row(q||c?'Hasil':'Semua Buku',a)||h+'<p>Tidak ada buku.</p>'}
+return `<div class="bar"><select onchange="fc=this.value;go('home','katalog')"><option value="">Semua kategori</option>${DB.cats.map(x=>`<option ${x===c?'selected':''}>${x}</option>`).join('')}</select>
+<select onchange="so=this.value;go('home','katalog')"><option value="baru">Terbaru</option><option value="pop" ${s==='pop'?'selected':''}>Terpopuler</option><option value="rate" ${s==='rate'?'selected':''}>Rating tertinggi</option></select></div>
+<p class="mut">${q||c?'Menampilkan '+a.length+' hasil':'Menampilkan semua buku'}</p>${a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<p>Tidak ada buku.</p>'}`}
+function home(v){v.innerHTML=`<section class="heroh"><h1>Ribuan halaman, satu rak digital.</h1><p>Pustaka Hariena menghadirkan koleksi buku yang bisa kamu baca kapan saja, dari HP maupun laptop. Cari judul favoritmu dan mulai membaca.</p>
+<button class="btn" onclick="sc2('katalog')">Jelajahi katalog</button> <button class="btn ghost" onclick="sc2('tentang')">Tentang kami</button>
+<div class="stats"><div class="stat"><b>${DB.books.length}+</b>Buku contoh</div><div class="stat"><b>${DB.cats.length}</b>Kategori</div><div class="stat"><b>24 jam</b>Selalu buka</div></div></section>
+<section id="katalog"><h2>Katalog buku</h2>${katalogGrid()}</section>
+<section id="tentang"><h2>Tentang Pustaka Hariena</h2><p>Pustaka Hariena adalah perpustakaan digital yang dibuat agar membaca terasa mudah dan dekat. Tidak perlu antre atau menunggu jam buka: pilih buku, baca sinopsisnya, lalu langsung mulai membaca.</p><p>Kami mengumpulkan bacaan dari fiksi, sains, sejarah, hingga teknologi untuk pembaca dari segala usia.</p>
+<div class="stats"><div class="stat"><b>🔎</b>Mudah dicari<br><small>Temukan buku lewat judul, nama penulis, atau kategori.</small></div><div class="stat"><b>📱</b>Nyaman di semua layar<br><small>Tampilan menyesuaikan HP, tablet, dan laptop.</small></div><div class="stat"><b>🎁</b>Gratis untuk anggota<br><small>Semua koleksi terbuka untuk dibaca tanpa biaya.</small></div></div></section>
+<footer class="foot">© Pustaka Hariena. Semua hak dilindungi.</footer>`}
+function rekom(v){const u=user(),fcat=[...new Set(u.fav.concat(u.hist.map(h=>h.id)).map(i=>bk(i)?.cat))],like=DB.books.filter(b=>fcat.includes(b.cat)&&!u.fav.includes(b.id)).slice(0,6);
+v.innerHTML=row('Buku Terbaru',DB.books.slice().sort((x,y)=>y.id-x.id).slice(0,6))+row('Populer',DB.books.slice().sort((x,y)=>y.views-x.views).slice(0,6))+row('Rating Tertinggi',DB.books.filter(b=>b.rev.length).sort((x,y)=>avg(y)-avg(x)).slice(0,6))+row('Mungkin Kamu Suka',like)+DB.cats.map(c=>row('Kategori: '+c,DB.books.filter(b=>b.cat===c).slice(0,6))).join('')}
+const sc2=id=>document.getElementById(id)?.scrollIntoView({behavior:'smooth'});
 function list(t,ids){const a=ids.map(bk).filter(Boolean);$('#view').innerHTML=a.length?row(t,a):`<h2>${t}</h2><p>Belum ada buku.</p>`}
 function riwayat(v){const u=user(),a=u.hist.map(h=>[bk(h.id),h]).filter(x=>x[0]);v.innerHTML=`<h2>Sedang Dibaca / Riwayat</h2>`+(a.length?`<table><tr><th>Buku</th><th>Terakhir</th><th>Hal.</th><th></th></tr>${a.map(([b,h])=>`<tr><td>${esc(b.title)}</td><td>${new Date(h.t).toLocaleString('id-ID')}</td><td>${u.pos[b.id]||1}</td><td><button class="btn sm" onclick="read(${b.id})">Lanjutkan</button></td></tr>`).join('')}</table>`:'<p>Belum ada riwayat.</p>')}
 function koleksi(){}

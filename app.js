@@ -1,0 +1,73 @@
+const $=s=>document.querySelector(s),L=(k,d)=>{try{return JSON.parse(localStorage.getItem('ph_'+k))??d}catch(e){return d}},S=(k,v)=>{try{localStorage.setItem('ph_'+k,JSON.stringify(v))}catch(e){alert('Penyimpanan penuh. Gunakan PDF lebih kecil.')}};
+const DEMO='https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf';
+const cover=(t,c)=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="${c}"/><text x="100" y="150" fill="#fff" font-family="Georgia" font-size="20" text-anchor="middle">${t.slice(0,16)}</text></svg>`);
+const seed=[['Laskar Pelangi','Andrea Hirata',2005,'Fiksi'],['Bumi Manusia','Pramoedya A. Toer',1980,'Sejarah'],['Kosmos','Carl Sagan',1980,'Sains'],['Clean Code','Robert C. Martin',2008,'Teknologi'],['Filosofi Teras','Henry Manampiring',2018,'Filsafat'],['Atomic Habits','James Clear',2018,'Pengembangan Diri'],['Sapiens','Yuval N. Harari',2011,'Sejarah'],['Dilan 1990','Pidi Baiq',2014,'Fiksi']];
+const cols=['#b4532a','#2a6f77','#5b4b8a','#3c6e47','#8a3b52','#946b1d'];
+let DB={books:L('books',seed.map((b,i)=>({id:i+1,title:b[0],author:b[1],year:b[2],cat:b[3],cover:cover(b[0],cols[i%6]),pdf:DEMO,syn:'Sinopsis singkat untuk '+b[0]+'.',views:(i*37)%90+10,rev:[]}))),
+cats:L('cats',['Fiksi','Sejarah','Sains','Teknologi','Filsafat','Pengembangan Diri']),
+users:L('users',[{u:'pembaca',name:'Pembaca',fav:[],hist:[],col:[],pos:{}}]),
+notif:L('notif',['Selamat datang di Pustaka Hariena!'])};
+const save=()=>{S('books',DB.books);S('cats',DB.cats);S('users',DB.users);S('notif',DB.notif)};
+let route='katalog';
+const user=()=>DB.users[0];
+const bk=id=>DB.books.find(b=>b.id==id),avg=b=>b.rev.length?b.rev.reduce((a,r)=>a+r.s,0)/b.rev.length:0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const modal=h=>{$('#mbox').innerHTML=h;$('#modal').hidden=false},closeM=()=>$('#modal').hidden=true;
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+function start(){$('#landing').hidden=true;$('#app').hidden=false;go('admin')}
+function toggleDark(){const d=document.documentElement.dataset.theme==='dark'?'':'dark';document.documentElement.dataset.theme=d;S('dark',d)}
+function toggleNotif(){const p=$('#notif');p.hidden=!p.hidden;p.innerHTML='<b>Notifikasi</b>'+DB.notif.slice().reverse().map(n=>`<div class="rv">${esc(n)}</div>`).join('');$('#nc').textContent=''}
+function go(r){route=r;const t=[['katalog','Katalog'],['favorit','Favorit'],['riwayat','Riwayat'],['koleksi','Koleksi Saya'],['profil','Profil']];t.unshift(['admin','Dashboard Admin']);
+$('#nav').innerHTML=t.map(x=>`<a class="${x[0]===r?'on':''}" onclick="go('${x[0]}')">${x[1]}</a>`).join('');const v=$('#view');
+({katalog,favorit:()=>list('Buku Favorit',user().fav),riwayat,koleksi:()=>list('Koleksi Pribadi',user().col),profil,admin}[r])(v)}
+const card=b=>`<div class="bk" onclick="detail(${b.id})"><img src="${b.cover}" alt=""><div><b>${esc(b.title)}</b><small>${esc(b.author)} · ${b.year}<br>${esc(b.cat)} ${avg(b)?'· ⭐'+avg(b).toFixed(1):''}</small></div></div>`;
+const row=(t,a)=>a.length?`<h2>${t}</h2><div class="grid">${a.map(card).join('')}</div>`:'';
+function katalog(v){const q=$('#q').value.toLowerCase(),c=window.fc||'',s=window.so||'baru';
+let a=DB.books.filter(b=>(!c||b.cat===c)&&(!q||[b.title,b.author,b.cat,b.syn].join(' ').toLowerCase().includes(q)));
+a.sort((x,y)=>s==='pop'?y.views-x.views:s==='rate'?avg(y)-avg(x):y.id-x.id);
+let h=`<div class="bar"><select onchange="fc=this.value;go('katalog')"><option value="">Semua kategori</option>${DB.cats.map(x=>`<option ${x===c?'selected':''}>${x}</option>`).join('')}</select>
+<select onchange="so=this.value;go('katalog')"><option value="baru">Terbaru</option><option value="pop" ${s==='pop'?'selected':''}>Terpopuler</option><option value="rate" ${s==='rate'?'selected':''}>Rating tertinggi</option></select></div>`;
+if(!q&&!c){const u=user(),fcat=[...new Set(u.fav.concat(u.hist.map(h=>h.id)).map(i=>bk(i)?.cat))],like=DB.books.filter(b=>fcat.includes(b.cat)&&!u.fav.includes(b.id)).slice(0,6);
+h+=row('Buku Terbaru',DB.books.slice().sort((x,y)=>y.id-x.id).slice(0,6))+row('Populer',DB.books.slice().sort((x,y)=>y.views-x.views).slice(0,6))+row('Rating Tertinggi',DB.books.filter(b=>b.rev.length).sort((x,y)=>avg(y)-avg(x)).slice(0,6))+row('Mungkin Kamu Suka',like)}
+v.innerHTML=h+row(q||c?'Hasil':'Semua Buku',a)||h+'<p>Tidak ada buku.</p>'}
+function list(t,ids){const a=ids.map(bk).filter(Boolean);$('#view').innerHTML=a.length?row(t,a):`<h2>${t}</h2><p>Belum ada buku.</p>`}
+function riwayat(v){const u=user(),a=u.hist.map(h=>[bk(h.id),h]).filter(x=>x[0]);v.innerHTML=`<h2>Sedang Dibaca / Riwayat</h2>`+(a.length?`<table><tr><th>Buku</th><th>Terakhir</th><th>Hal.</th><th></th></tr>${a.map(([b,h])=>`<tr><td>${esc(b.title)}</td><td>${new Date(h.t).toLocaleString('id-ID')}</td><td>${u.pos[b.id]||1}</td><td><button class="btn sm" onclick="read(${b.id})">Lanjutkan</button></td></tr>`).join('')}</table>`:'<p>Belum ada riwayat.</p>')}
+function koleksi(){}
+function profil(v){const u=user();v.innerHTML=`<h2>Profil</h2><p><b>${esc(u.name)}</b></p><div class="stats"><div class="stat"><b>${u.hist.length}</b>Buku dibaca</div><div class="stat"><b>${u.fav.length}</b>Favorit</div><div class="stat"><b>${u.col.length}</b>Koleksi</div><div class="stat"><b>${Object.values(u.pos).reduce((a,b)=>a+b,0)}</b>Halaman terbaca</div></div>
+<h2>Ubah nama</h2><input id="nn" value="${esc(u.name)}"> <button class="btn sm" onclick="user().name=$('#nn').value;save();go('profil')">Simpan</button>`}
+function detail(id){const b=bk(id),u=user();modal(`<div class="det"><img src="${b.cover}"><div style="flex:1"><h2 style="margin:0">${esc(b.title)}</h2><p>${esc(b.author)} · ${b.year} · ${esc(b.cat)}<br>⭐ ${avg(b).toFixed(1)} (${b.rev.length} ulasan)</p><p>${esc(b.syn)}</p>
+<button class="btn" onclick="read(${id})">Baca sekarang</button> <button class="btn ghost sm" onclick="tg('fav',${id})">${u.fav.includes(id)?'♥ Favorit':'♡ Favorit'}</button> <button class="btn ghost sm" onclick="tg('col',${id})">${u.col.includes(id)?'✓ Koleksi':'+ Koleksi'}</button></div></div>
+<h3>Ulasan</h3>${b.rev.map(r=>`<div class="rv">${'★'.repeat(r.s)} <b>${esc(r.n)}</b><br>${esc(r.c)}</div>`).join('')||'<small>Belum ada ulasan</small>'}
+<label>Beri rating</label><select id="rs">${[5,4,3,2,1].map(n=>`<option>${n}</option>`)}</select><textarea id="rc" placeholder="Komentar"></textarea><button class="btn sm" onclick="addRev(${id})">Kirim</button>
+<h3>QR Code</h3><div id="qr"></div><p><button class="btn ghost sm" onclick="closeM()">Tutup</button></p>`);
+try{new QRCode($('#qr'),{text:location.href.split('#')[0]+'#buku-'+id,width:100,height:100})}catch(e){}}
+function tg(k,id){const a=user()[k];a.includes(id)?a.splice(a.indexOf(id),1):a.push(id);save();detail(id)}
+function addRev(id){const b=bk(id);b.rev.push({n:user().name,s:+$('#rs').value,c:$('#rc').value});save();detail(id)}
+let pdf=null,pn=1,sc=1.2,cur=null;
+async function read(id){closeM();const b=bk(id),u=user();cur=b;b.views++;u.hist=u.hist.filter(h=>h.id!==id);u.hist.unshift({id,t:Date.now()});save();
+$('#reader').hidden=false;$('#rtitle').textContent=b.title;$('#rmsg').textContent='Memuat…';
+try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';pdf=await pdfjsLib.getDocument(b.pdf).promise;pn=Math.min(u.pos[id]||1,pdf.numPages);$('#rmsg').textContent='';render()}catch(e){$('#rmsg').textContent='PDF tidak dapat dimuat (perlu internet / file belum diunggah).'}}
+async function render(){const p=await pdf.getPage(pn),vp=p.getViewport({scale:sc}),c=$('#cv');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;$('#rpg').textContent=pn+' / '+pdf.numPages;user().pos[cur.id]=pn;save()}
+function pg(d){if(pdf&&pn+d>=1&&pn+d<=pdf.numPages){pn+=d;render()}}
+function zoom(d){sc=Math.max(.5,Math.min(3,sc+d));pdf&&render()}
+function fs(){document.fullscreenElement?document.exitFullscreen():$('#reader').requestFullscreen()}
+function closeReader(){$('#reader').hidden=true;if(document.fullscreenElement)document.exitFullscreen();pdf=null}
+function admin(v){v.innerHTML=`<h2>Dashboard Admin</h2><div class="stats"><div class="stat"><b>${DB.books.length}</b>Buku</div><div class="stat"><b>${DB.cats.length}</b>Kategori</div><div class="stat"><b>${DB.books.reduce((a,b)=>a+b.rev.length,0)}</b>Ulasan</div><div class="stat"><b>${DB.books.reduce((a,b)=>a+b.views,0)}</b>Total dibaca</div></div>
+<h2>Kategori</h2><p>${DB.cats.map(c=>`${esc(c)} <a href="#" onclick="delCat('${esc(c)}');return false">✕</a>`).join(' · ')}</p><input id="nc2" placeholder="Kategori baru"> <button class="btn sm" onclick="addCat()">Tambah</button>
+<h2>Kelola Buku <button class="btn sm" onclick="bform()">+ Tambah buku</button></h2><table><tr><th>Judul</th><th>Penulis</th><th>Kategori</th><th></th></tr>${DB.books.map(b=>`<tr><td>${esc(b.title)}</td><td>${esc(b.author)}</td><td>${esc(b.cat)}</td><td><button class="btn sm" onclick="bform(${b.id})">Edit</button> <button class="btn sm red" onclick="delBook(${b.id})">Hapus</button></td></tr>`).join('')}</table>`}
+function addCat(){const c=$('#nc2').value.trim();if(c&&!DB.cats.includes(c)){DB.cats.push(c);save();go('admin')}}
+function delCat(c){DB.cats=DB.cats.filter(x=>x!==c);save();go('admin')}
+function delBook(id){if(confirm('Hapus buku ini?')){DB.books=DB.books.filter(b=>b.id!==id);save();go('admin')}}
+function bform(id){const b=id?bk(id):{title:'',author:'',year:2024,cat:DB.cats[0],syn:''};modal(`<h2>${id?'Edit':'Tambah'} Buku</h2><label>Judul</label><input id="f1" value="${esc(b.title)}"><label>Penulis</label><input id="f2" value="${esc(b.author)}"><label>Tahun</label><input id="f3" type="number" value="${b.year}"><label>Kategori</label><select id="f4">${DB.cats.map(c=>`<option ${c===b.cat?'selected':''}>${c}</option>`)}</select><label>Sinopsis</label><textarea id="f5">${esc(b.syn)}</textarea><label>Cover (gambar)</label><input id="f6" type="file" accept="image/*"><label>File PDF</label><input id="f7" type="file" accept="application/pdf">
+<p><button class="btn" onclick="bsave(${id||0})">Simpan</button> <button class="btn ghost" onclick="closeM()">Batal</button></p>`)}
+const rd=f=>new Promise(r=>{if(!f)return r(null);const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
+async function bsave(id){const cv=await rd($('#f6').files[0]),pf=await rd($('#f7').files[0]);const t=$('#f1').value;if(!t)return alert('Judul wajib');
+const d={title:t,author:$('#f2').value,year:+$('#f3').value,cat:$('#f4').value,syn:$('#f5').value};
+if(id){const b=bk(id);Object.assign(b,d);if(cv)b.cover=cv;if(pf)b.pdf=pf}else{DB.books.push({id:Math.max(0,...DB.books.map(b=>b.id))+1,...d,cover:cv||cover(t,cols[0]),pdf:pf||DEMO,views:0,rev:[]});DB.notif.push('Buku baru: '+t);$('#nc').textContent='1'}
+save();closeM();go('admin')}
+function toggleChat(){$('#cbox').hidden=!$('#cbox').hidden;if(!$('#clog').innerHTML)bot('Halo! Sebutkan topik, penulis, atau kategori buku yang kamu cari.')}
+const bot=t=>{$('#clog').innerHTML+=`<p><b>🤖</b> ${t}</p>`;$('#clog').scrollTop=1e9};
+function chatSend(){const q=$('#cin').value.toLowerCase().trim();if(!q)return;$('#clog').innerHTML+=`<p><b>Kamu:</b> ${esc(q)}</p>`;$('#cin').value='';
+const r=DB.books.filter(b=>[b.title,b.author,b.cat].join(' ').toLowerCase().split(/\s+/).some(w=>w.length>2&&q.includes(w))||q.includes(b.cat.toLowerCase())).slice(0,4);
+bot(r.length?'Mungkin cocok: '+r.map(b=>`<a href="#" onclick="detail(${b.id});return false">${esc(b.title)}</a>`).join(', '):'Belum ketemu. Coba kata lain, mis. "sains" atau nama penulis.')}
+document.documentElement.dataset.theme=L('dark','');

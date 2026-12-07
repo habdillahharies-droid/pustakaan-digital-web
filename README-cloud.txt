@@ -13,3 +13,7 @@ OPERATOR (operator.html)
    insert into public.operators(user_id) values ('UUID_OPERATOR');
 4. Buka /operator.html dan masuk. Gunakan browser/profil berbeda dari pengguna biasa untuk pengujian.
 Operator melihat: aktivitas realtime, isi tiap katalog, chat dua arah. Operator TIDAK punya hak hapus katalog/buku (tidak ada policy DELETE untuk operator).
+
+UPDATE 2 (semua jenis file + status online)
+1. Jalankan supabase-update2.sql di SQL Editor (sekali).
+2. Timpa file lain dari ZIP, TAPI JANGAN menimpa config.js milik Anda (ZIP ini sengaja tidak menyertakannya).

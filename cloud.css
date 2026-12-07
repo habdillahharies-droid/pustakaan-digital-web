@@ -9,3 +9,5 @@
 .ch{background:var(--ac);color:#fff;padding:8px 12px}#msgs{height:260px;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
 .m{max-width:80%;padding:6px 10px;border-radius:10px;font-size:.9rem;word-break:break-word}.m small{display:block;opacity:.65;font-size:.68rem}.m.me{align-self:flex-end;background:var(--ac);color:#fff}.m.op{align-self:flex-start;background:var(--bd)}
 #cbox form,.cf{display:flex;gap:4px;padding:6px;border-top:1px solid var(--bd)}#cbox form input,.cf input{flex:1;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+.cc{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:6px}.cc.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.cc small{color:var(--mut)}
+#iview{position:fixed;inset:0;background:#000d;z-index:30;display:grid;place-items:center;padding:12px}.ivb{max-width:96vw;max-height:94vh;display:flex;flex-direction:column;gap:8px;color:#fff}.ivb img{max-width:96vw;max-height:84vh;object-fit:contain;background:#fff}

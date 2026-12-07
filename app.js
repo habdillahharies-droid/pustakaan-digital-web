@@ -3,7 +3,8 @@ const DEMO='https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.
 const cover=(t,c)=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="${c}"/><text x="100" y="150" fill="#fff" font-family="Georgia" font-size="20" text-anchor="middle">${t.slice(0,16)}</text></svg>`);
 const seed=[['Laskar Pelangi','Andrea Hirata',2005,'Fiksi'],['Bumi Manusia','Pramoedya A. Toer',1980,'Sejarah'],['Kosmos','Carl Sagan',1980,'Sains'],['Clean Code','Robert C. Martin',2008,'Teknologi'],['Filosofi Teras','Henry Manampiring',2018,'Filsafat'],['Atomic Habits','James Clear',2018,'Pengembangan Diri'],['Sapiens','Yuval N. Harari',2011,'Sejarah'],['Dilan 1990','Pidi Baiq',2014,'Fiksi']];
 const cols=['#b4532a','#2a6f77','#5b4b8a','#3c6e47','#8a3b52','#946b1d'];
-let DB={books:L('books',seed.map((b,i)=>({id:i+1,title:b[0],author:b[1],year:b[2],cat:b[3],cover:cover(b[0],cols[i%6]),pdf:DEMO,syn:'Sinopsis singkat untuk '+b[0]+'.',views:(i*37)%90+10,rev:[]}))),
+if(!L('v2',0)){S('books',[]);S('v2',1)}
+let DB={books:L('books',[]),
 cats:L('cats',['Fiksi','Sejarah','Sains','Teknologi','Filsafat','Pengembangan Diri']),
 users:L('users',[{u:'pembaca',name:'Pembaca',fav:[],hist:[],col:[],pos:{}}]),
 notif:L('notif',['Selamat datang di Pustaka Hariena!'])};
@@ -32,7 +33,7 @@ return `<div class="bar"><select onchange="fc=this.value;go('home','katalog')"><
 <p class="mut">${q||c?'Menampilkan '+a.length+' hasil':'Menampilkan semua buku'}</p>${a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<p>Tidak ada buku.</p>'}`}
 function home(v){v.innerHTML=`<section class="heroh"><h1>Ribuan halaman, satu rak digital.</h1><p>Pustaka Hariena menghadirkan koleksi buku yang bisa kamu baca kapan saja, dari HP maupun laptop. Cari judul favoritmu dan mulai membaca.</p>
 <button class="btn" onclick="sc2('katalog')">Jelajahi katalog</button> <button class="btn ghost" onclick="sc2('tentang')">Tentang kami</button>
-<div class="stats"><div class="stat"><b>${DB.books.length}+</b>Buku contoh</div><div class="stat"><b>${DB.cats.length}</b>Kategori</div><div class="stat"><b>24 jam</b>Selalu buka</div></div></section>
+<div class="stats"><div class="stat"><b>${DB.books.length}</b>Buku</div><div class="stat"><b>${DB.cats.length}</b>Kategori</div><div class="stat"><b>24 jam</b>Selalu buka</div></div></section>
 <section id="katalog"><h2>Katalog buku</h2>${katalogGrid()}</section>
 <section id="tentang"><h2>Tentang Pustaka Hariena</h2><p>Pustaka Hariena adalah perpustakaan digital yang dibuat agar membaca terasa mudah dan dekat. Tidak perlu antre atau menunggu jam buka: pilih buku, baca sinopsisnya, lalu langsung mulai membaca.</p><p>Kami mengumpulkan bacaan dari fiksi, sains, sejarah, hingga teknologi untuk pembaca dari segala usia.</p>
 <div class="stats"><div class="stat"><b>🔎</b>Mudah dicari<br><small>Temukan buku lewat judul, nama penulis, atau kategori.</small></div><div class="stat"><b>📱</b>Nyaman di semua layar<br><small>Tampilan menyesuaikan HP, tablet, dan laptop.</small></div><div class="stat"><b>🎁</b>Gratis untuk anggota<br><small>Semua koleksi terbuka untuk dibaca tanpa biaya.</small></div></div></section>

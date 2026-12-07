@@ -6,17 +6,18 @@
 <main>
 <div class="two">
 <form id="fcatnew" class="card"><h3>1. Buat katalog baru</h3><input id="cname" placeholder="mis. Buku Semester 1" maxlength="80" required><button class="btn">Buat katalog</button></form>
-<form id="fup" class="card"><h3>2. Unggah buku (PDF)</h3>
-<select id="ucat" required></select><input id="file" type="file" accept="application/pdf" required>
-<input id="title" placeholder="Judul buku" required><input id="author" placeholder="Penulis (opsional)">
+<form id="fup" class="card"><h3>2. Kirim file ke katalog</h3>
+<select id="ucat" required></select><input id="file" type="file" required><small class="mut">Foto, PDF, dokumen, atau file apa pun (maks 50 MB)</small>
+<input id="title" placeholder="Judul / nama (kosong = nama file)"><input id="author" placeholder="Keterangan / penulis (opsional)">
 <button class="btn" id="ubtn">Unggah ke cloud</button><div id="stat" class="mut"></div></form></div>
-<h2>Koleksi Cloud</h2>
-<div class="bar"><select id="fcat"></select><input id="s" placeholder="Cari judul / penulis…"></div>
-<div id="list" class="grid"></div></main>
+<h2>Katalog</h2><div id="cats" class="grid"></div>
+<section id="files" hidden><h2 id="fh"></h2><div class="bar"><input id="s" placeholder="Cari nama file…"></div><div id="list" class="grid"></div></section>
+</main>
 <div id="reader" hidden><div class="rbar"><button class="btn sm" onclick="closeR()">← Tutup</button><b id="rt"></b>
 <span><button class="btn sm" onclick="pg(-1)">‹</button> <input id="pn" type="number" min="1" onchange="goto(+this.value)"> <span id="pt"></span> <button class="btn sm" onclick="pg(1)">Berikutnya ›</button></span>
 <span><button class="btn sm" onclick="zm(-.2)">−</button><button class="btn sm" onclick="zm(.2)">+</button><button class="btn sm" onclick="zm(0)">Pas</button><button class="btn sm" onclick="$('#reader').requestFullscreen()">⛶</button></span></div>
 <div class="rcanvas"><canvas id="cv"></canvas><p id="rm"></p></div></div>
+<div id="iview" hidden onclick="if(event.target===this)this.hidden=true"><div class="ivb"><div><button class="btn sm" onclick="$('#iview').hidden=true">✕ Tutup</button> <b id="ivt"></b></div><img id="iv" alt=""></div></div>
 <div id="chatw"><div id="cbox" hidden><div class="ch">Chat dengan Operator</div><div id="msgs"></div><form onsubmit="sendMsg(event)"><input id="cin" placeholder="Tulis pesan…" maxlength="1000" autocomplete="off"><button class="btn sm">Kirim</button></form></div>
 <button class="fab" onclick="toggleChat()">💬<b id="cbadge" hidden></b></button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>

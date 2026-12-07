@@ -4,8 +4,8 @@
 <body>
 <section id="login" class="card lg"><h2>Panel Operator</h2><form onsubmit="doLogin(event)"><input id="em" type="email" placeholder="Email operator" required><input id="pw" type="password" placeholder="Kata sandi" required><button class="btn">Masuk</button><div id="lerr" class="err"></div></form></section>
 <div id="panel" hidden>
-<header><div class="brand"><span class="logo">P</span> Operator</div><nav id="tabs"><a data-t="feed" class="on">⚡ Aktivitas Realtime</a><a data-t="cat">📁 Katalog &amp; File</a><a data-t="chat">💬 Chat <b id="ub" hidden></b></a></nav><button class="btn sm" onclick="out()">Keluar</button></header>
+<header><div class="brand"><span class="logo">P</span> Operator</div><nav id="tabs"><a data-t="feed" class="on">⚡ Aktivitas Realtime</a><a data-t="usr">👥 Pengguna</a><a data-t="cat">📁 Katalog &amp; File</a><a data-t="chat">💬 Chat <b id="ub" hidden></b></a></nav><button class="btn sm" onclick="out()">Keluar</button></header>
 <main><div class="stats" id="st"></div>
-<div id="feed"></div><div id="cat" hidden></div>
+<div id="feed"></div><div id="usr" hidden></div><div id="cat" hidden></div>
 <div id="chat" hidden><div class="cw"><div id="ulist"></div><div class="cth"><div id="uh" class="ch">Pilih pengguna</div><div id="msgs"></div><form class="cf" onsubmit="send(event)"><input id="cin" placeholder="Balas / kirim pesan…" maxlength="1000" autocomplete="off"><button class="btn sm">Kirim</button></form></div></div></div></main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="config.js"></script><script src="operator.js"></script></body></html>
